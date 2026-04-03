@@ -1,0 +1,13 @@
+{
+  "name": "srm-project",
+  "version": "1.0.0",
+  "description": "Service & Repair Marketplace Root",
+  "scripts": {
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
