@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { List, Edit, Trash2, X, Image as ImageIcon, Upload, Calendar, Clock } from 'lucide-react';
+import { List, Edit, Trash2, X, Image as ImageIcon, Upload, Calendar, Clock, Star } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const TechnicianDashboard = () => {
+  const { user, logout } = useAuth();
+  const token = user?.token || '';
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('My Services');
   const [services, setServices] = useState([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -24,18 +29,25 @@ const TechnicianDashboard = () => {
   }));
   const [schedule, setSchedule] = useState(defaultSchedule);
 
+  // Customer Bookings State
+  const [bookings, setBookings] = useState([]);
+
   // Fetch data when tabs switch
   useEffect(() => {
     if (activeTab === 'My Services') {
       fetchServices();
     } else if (activeTab === 'My Schedule') {
       fetchSchedule();
+    } else if (activeTab === 'Customer Bookings') {
+      fetchBookings();
     }
   }, [activeTab]);
 
   async function fetchServices() {
     try {
-      const response = await fetch('http://localhost:5000/api/services/me');
+      const response = await fetch('http://localhost:5000/api/services/me', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       const data = await response.json();
       if (response.ok) {
         setServices(data);
@@ -49,7 +61,9 @@ const TechnicianDashboard = () => {
 
   async function fetchSchedule() {
     try {
-      const response = await fetch('http://localhost:5000/api/schedule/me');
+      const response = await fetch('http://localhost:5000/api/schedule/me', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       const data = await response.json();
       if (response.ok && data.days) {
         setSchedule(data.days);
@@ -58,6 +72,41 @@ const TechnicianDashboard = () => {
       console.error('Error fetching schedule:', error);
     }
   }
+
+  async function fetchBookings() {
+    try {
+      const response = await fetch('http://localhost:5000/api/bookings/me', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setBookings(data);
+      } else {
+        console.error('Failed to fetch bookings:', data);
+      }
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+    }
+  }
+
+  const handleBookingStatusUpdate = async (bookingId, newStatus) => {
+    try {
+      const response = await fetch(`http://localhost:5000/api/bookings/${bookingId}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ status: newStatus })
+      });
+      if (response.ok) {
+        const updated = await response.json();
+        setBookings(prev => prev.map(b => b._id === updated._id ? updated : b));
+      } else {
+        alert('Failed to update booking status.');
+      }
+    } catch (error) {
+      console.error('Error updating booking:', error);
+      alert('Network error.');
+    }
+  };
 
   const handleEditClick = (service) => {
     setCurrentEditService(service);
@@ -70,7 +119,8 @@ const TechnicianDashboard = () => {
       const response = await fetch(`http://localhost:5000/api/services/${currentEditService._id}`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(currentEditService)
       });
@@ -90,7 +140,8 @@ const TechnicianDashboard = () => {
     if (window.confirm("Are you sure you want to delete this service?")) {
       try {
         const response = await fetch(`http://localhost:5000/api/services/${id}`, {
-          method: 'DELETE'
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
         });
         if (response.ok) {
           setServices(services.filter(s => s._id !== id));
@@ -127,7 +178,7 @@ const TechnicianDashboard = () => {
 
       const response = await fetch('http://localhost:5000/api/services', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(payload)
       });
       
@@ -135,12 +186,17 @@ const TechnicianDashboard = () => {
         setNewService({
           name: '', description: '', category: '', price: '', location: '', availability: 'Available', imageUrl: ''
         });
+        // Fetch fresh services list BEFORE switching tabs so the list is ready
+        await fetchServices();
         alert('Service Added Successfully!');
         setActiveTab('My Services');
       } else {
-        console.error('Failed to add service');
+        const errData = await response.json();
+        alert('Failed to add service: ' + (errData.message || errData.error || 'Unknown error'));
+        console.error('Failed to add service:', errData);
       }
     } catch (error) {
+      alert('Network error: Could not connect to the server. Make sure the backend is running on port 5000.');
       console.error('Error adding service:', error);
     }
   };
@@ -155,7 +211,7 @@ const TechnicianDashboard = () => {
     try {
       const response = await fetch('http://localhost:5000/api/schedule/me', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ days: schedule })
       });
       if (response.ok) {
@@ -170,9 +226,25 @@ const TechnicianDashboard = () => {
     <div className="min-h-screen bg-[#0f0f15] text-white font-sans">
       {/* Top Header / Nav substitute */}
       <div className="px-8 py-6 border-b border-white/5 flex justify-between items-center">
-        <h1 className="text-xl font-bold tracking-tight">ProManage Dashboard</h1>
-        <div className="text-sm text-gray-400">
-          Welcome, <span className="text-purple-400 font-semibold">Service Provider</span>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors"
+          >
+            <span className="text-lg leading-none">←</span> Home
+          </button>
+          <h1 className="text-xl font-bold tracking-tight">ProManage Dashboard</h1>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="text-sm text-gray-400">
+            Welcome, <span className="text-purple-400 font-semibold">{user?.name || 'Service Provider'}</span>
+          </div>
+          <button
+            onClick={() => { logout(); navigate('/login'); }}
+            className="text-xs text-gray-500 hover:text-red-400 transition-colors border border-white/10 px-3 py-1.5 rounded-lg"
+          >
+            Logout
+          </button>
         </div>
       </div>
 
@@ -198,7 +270,9 @@ const TechnicianDashboard = () => {
               </div>
               <div>
                 <h3 className="text-gray-400 text-xs font-semibold tracking-wider uppercase mb-1">Pending Bookings</h3>
-                <p className="text-2xl font-bold text-white">0</p>
+                <p className="text-2xl font-bold text-white">
+                  {bookings.filter(b => b.status === 'Pending').length}
+                </p>
               </div>
             </div>
           </div>
@@ -209,7 +283,12 @@ const TechnicianDashboard = () => {
               </div>
               <div>
                 <h3 className="text-gray-400 text-xs font-semibold tracking-wider uppercase mb-1">Completed Earnings</h3>
-                <p className="text-2xl font-bold text-white">₹0.00</p>
+                <p className="text-2xl font-bold text-white">
+                  ₹{bookings
+                    .filter(b => b.status === 'Completed')
+                    .reduce((sum, b) => sum + (b.servicePrice || 0), 0)
+                    .toLocaleString('en-IN')}
+                </p>
               </div>
             </div>
           </div>
@@ -217,19 +296,28 @@ const TechnicianDashboard = () => {
 
         {/* Tabs */}
         <div className="flex gap-8 border-b border-white/5 mb-8">
-          {['My Services', 'Add Service', 'My Schedule', 'Customer Bookings'].map(tab => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`pb-4 text-sm font-medium transition-colors ${
-                activeTab === tab 
-                  ? 'text-purple-400 border-b-2 border-purple-400' 
-                  : 'text-gray-400 hover:text-gray-200'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
+          {['My Services', 'Add Service', 'My Schedule', 'Customer Bookings'].map(tab => {
+            const isPendingTab = tab === 'Customer Bookings';
+            const pendingCount = bookings.filter(b => b.status === 'Pending').length;
+            return (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`pb-4 text-sm font-medium transition-colors relative ${
+                  activeTab === tab 
+                    ? 'text-purple-400 border-b-2 border-purple-400' 
+                    : 'text-gray-400 hover:text-gray-200'
+                }`}
+              >
+                {tab}
+                {isPendingTab && pendingCount > 0 && (
+                  <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold bg-orange-500 text-white rounded-full">
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Tab Content: My Services */}
@@ -340,10 +428,12 @@ const TechnicianDashboard = () => {
                       required
                     >
                       <option value="" disabled>Select Category *</option>
-                      <option value="IT Services">IT Services</option>
                       <option value="Plumbing">Plumbing</option>
                       <option value="Electrical">Electrical</option>
                       <option value="House Cleaning">House Cleaning</option>
+                      <option value="Tutoring">Tutoring</option>
+                      <option value="Appliance Repair">Appliance Repair</option>
+                      <option value="Gardening">Gardening</option>
                     </select>
                   </div>
                   <div>
@@ -486,6 +576,120 @@ const TechnicianDashboard = () => {
           </div>
         )}
 
+        {/* Tab Content: Customer Bookings */}
+        {activeTab === 'Customer Bookings' && (
+          <div>
+            <div className="bg-[#1a1a24] rounded-xl border border-white/5 p-8">
+              <h2 className="text-lg font-bold text-white mb-4">Customer Bookings</h2>
+
+              {/* Pending alert banner */}
+              {bookings.filter(b => b.status === 'Pending').length > 0 && (
+                <div className="flex items-center gap-3 bg-orange-500/10 border border-orange-500/20 rounded-lg px-4 py-3 mb-6">
+                  <Calendar size={16} className="text-orange-400 shrink-0" />
+                  <p className="text-sm text-orange-300 font-medium">
+                    You have {bookings.filter(b => b.status === 'Pending').length} pending booking(s) awaiting your action!
+                  </p>
+                </div>
+              )}
+
+              {bookings.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="text-gray-500 text-sm">No customer bookings yet.</div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {bookings.map((booking) => (
+                    <div key={booking._id} className="bg-[#111118] border border-white/5 rounded-xl p-6 relative hover:border-white/10 transition-colors">
+                      {/* Status pill — top right */}
+                      <span className={`absolute top-5 right-5 px-3 py-1 text-xs font-semibold rounded-full border ${
+                        booking.status === 'Completed'
+                          ? 'text-green-400 bg-green-400/10 border-green-400/20'
+                          : booking.status === 'Confirmed'
+                          ? 'text-blue-400 bg-blue-400/10 border-blue-400/20'
+                          : booking.status === 'Pending'
+                          ? 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20'
+                          : 'text-red-400 bg-red-400/10 border-red-400/20'
+                      }`}>
+                        {booking.status}
+                      </span>
+
+                      {/* Service Name */}
+                      <h3 className="text-white font-bold text-base mb-1 pr-24">{booking.serviceName}</h3>
+
+                      {/* Customer & Date Info */}
+                      <p className="text-xs text-gray-400 mb-0.5">
+                        <span className="text-gray-500">Customer: </span>
+                        {booking.customerName}
+                      </p>
+                      <p className={`text-xs text-gray-400 ${booking.customerAddress ? 'mb-0.5' : 'mb-4'}`}>
+                        <span className="text-gray-500">Date: </span>
+                        {booking.date}
+                      </p>
+                      {booking.customerAddress && (
+                        <p className="text-xs text-gray-400 mb-4">
+                          <span className="text-gray-500">📍 Address: </span>
+                          <span className="text-purple-300">{booking.customerAddress}</span>
+                        </p>
+                      )}
+
+                      {/* Star Rating + Review */}
+                      {booking.rating && (
+                        <div className="mt-2 mb-4">
+                          <div className="flex gap-0.5 mb-1">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star
+                                key={star}
+                                size={16}
+                                className={star <= booking.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-600'}
+                              />
+                            ))}
+                          </div>
+                          {booking.review && (
+                            <p className="text-xs text-gray-400 italic mt-1">{booking.review}</p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-3 justify-end mt-2">
+                        {booking.status === 'Pending' && (
+                          <>
+                            <button
+                              onClick={() => handleBookingStatusUpdate(booking._id, 'Confirmed')}
+                              className="px-4 py-2 bg-green-600 hover:bg-green-500 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm shadow-green-500/20"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              onClick={() => handleBookingStatusUpdate(booking._id, 'Cancelled')}
+                              className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm shadow-red-500/20"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        )}
+                        {booking.status === 'Confirmed' && (
+                          <button
+                            onClick={() => handleBookingStatusUpdate(booking._id, 'Completed')}
+                            className="px-4 py-2 bg-[#1a1a24] hover:bg-white/10 border border-white/10 text-gray-200 text-xs font-semibold rounded-lg transition-colors"
+                          >
+                            Mark as Completed
+                          </button>
+                        )}
+                        {booking.status === 'Completed' && booking.servicePrice > 0 && (
+                          <span className="text-xs text-green-400 font-semibold self-center">
+                            ₹{booking.servicePrice.toLocaleString('en-IN')} earned
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
       </div>
 
       {/* Edit Modal Overlay */}
@@ -520,10 +724,12 @@ const TechnicianDashboard = () => {
                       onChange={(e) => setCurrentEditService({...currentEditService, category: e.target.value})}
                       className="w-full bg-[#111118] border border-white/5 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500 transition-colors appearance-none"
                     >
-                      <option value="IT Services">IT Services</option>
                       <option value="Plumbing">Plumbing</option>
                       <option value="Electrical">Electrical</option>
                       <option value="House Cleaning">House Cleaning</option>
+                      <option value="Tutoring">Tutoring</option>
+                      <option value="Appliance Repair">Appliance Repair</option>
+                      <option value="Gardening">Gardening</option>
                     </select>
                   </div>
                   <div>

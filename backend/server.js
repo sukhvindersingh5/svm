@@ -12,7 +12,8 @@ connectDB();
 const app = express();
 
 // Middleware
-app.use(express.json()); // Parse JSON body
+app.use(express.json({ limit: '50mb' })); // Parse JSON body - 50mb limit for base64 image uploads
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(cors()); // Enable CORS
 
 // Basic route for testing
@@ -25,6 +26,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/services', require('./routes/serviceRoutes'));
 app.use('/api/schedule', require('./routes/scheduleRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
 
 const PORT = process.env.PORT || 5000;
 

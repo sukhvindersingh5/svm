@@ -14,14 +14,23 @@ const bookingSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  customerAddress: {
+    type: String,
+    required: false,
+    default: ''
+  },
   date: {
-    type: String, // String representation e.g. "Wednesday, November 12, 2025 at 10:00 AM" for layout purposes
+    type: String,
     required: true
   },
   status: {
     type: String,
-    enum: ['Completed', 'Pending', 'Cancelled'],
-    default: 'Completed'
+    enum: ['Pending', 'Confirmed', 'Completed', 'Cancelled'],
+    default: 'Pending'
+  },
+  servicePrice: {
+    type: Number,
+    default: 0
   },
   rating: {
     type: Number,

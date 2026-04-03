@@ -1,8 +1,21 @@
 const express = require('express');
 const router = express.Router();
-const { getMyBookings } = require('../controllers/bookingController');
+const { getMyBookings, createBooking, updateBookingStatus, submitReview, getCustomerBookings } = require('../controllers/bookingController');
+const { protect } = require('../middleware/authMiddleware');
 
-// For now, no authentication middleware is applied so you can test easily from frontend.
-router.route('/me').get(getMyBookings);
+// Provider sees only their own bookings (protected)
+router.route('/me').get(protect, getMyBookings);
+
+// Customer looks up their own bookings by name (public - no auth)
+router.route('/customer').get(getCustomerBookings);
+
+// User creates a booking (public - user may not be logged in)
+router.route('/').post(createBooking);
+
+// Provider updates booking status (protected)
+router.route('/:id/status').put(protect, updateBookingStatus);
+
+// Customer submits a review after completion (public)
+router.route('/:id/review').put(submitReview);
 
 module.exports = router;

@@ -15,22 +15,22 @@ const seedServices = async () => {
     const services = [
       {
         provider: dummyProviderId,
-        name: 'Rakesh IT Solutions',
-        category: 'IT Services',
-        price: 32000.00,
+        name: 'Pro Tutoring Academy',
+        category: 'Tutoring',
+        price: 500.00,
         availability: 'Available',
-        location: 'Cuttack',
-        imageUrl: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=300&h=150',
+        location: 'Bhubaneswar',
+        imageUrl: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&q=80&w=300&h=150',
         status: 'Approved'
       },
       {
         provider: dummyProviderId,
-        name: 'SmartWave IT Consultancy',
-        category: 'IT Services',
-        price: 20000.00,
+        name: 'Elite Appliance Repair',
+        category: 'Appliance Repair',
+        price: 750.00,
         availability: 'Available',
-        location: 'Bhubaneswar',
-        imageUrl: 'https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=80&w=300&h=150',
+        location: 'Cuttack',
+        imageUrl: 'https://images.unsplash.com/photo-1581092921461-7d6550775531?auto=format&fit=crop&q=80&w=300&h=150',
         status: 'Approved'
       }
     ];

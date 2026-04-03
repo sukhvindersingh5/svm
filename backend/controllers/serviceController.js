@@ -1,17 +1,54 @@
 const Service = require('../models/Service');
+const Booking = require('../models/Booking');
 
 // @desc    Get services for logged in provider
 // @route   GET /api/services/me
 // @access  Private
 const getMyServices = async (req, res) => {
   try {
-    // Note: To make this robust without auth fully implemented right now, 
-    // we fetch all services or stub it. Usually it's `provider: req.user._id`
-    // Assuming req.user is set by auth middleware
-    const query = req.user ? { provider: req.user._id } : {};
-    
-    const services = await Service.find(query);
+    const services = await Service.find({ provider: req.user._id });
     res.status(200).json(services);
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
+  }
+};
+
+const getAllServices = async (req, res) => {
+  try {
+    // Only return services that have been approved by the admin
+    const services = await Service.find({ status: 'Approved' }).populate('provider', 'name');
+
+    const servicesWithRating = await Promise.all(services.map(async (service) => {
+      const bookings = await Booking.find({
+        serviceName: service.name,
+        rating: { $exists: true, $ne: null }
+      });
+      const avgRating = bookings.length
+        ? (bookings.reduce((acc, b) => acc + b.rating, 0) / bookings.length).toFixed(1)
+        : null;
+      return {
+        ...service.toObject(),
+        avgRating: avgRating ? parseFloat(avgRating) : null,
+        reviewCount: bookings.length
+      };
+    }));
+
+    res.status(200).json(servicesWithRating);
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
+  }
+};
+
+// @desc    Get single service by ID
+// @route   GET /api/services/:id
+// @access  Public
+const getServiceById = async (req, res) => {
+  try {
+    const service = await Service.findById(req.params.id);
+    if (!service) {
+      return res.status(404).json({ message: 'Service not found' });
+    }
+    res.status(200).json(service);
   } catch (error) {
     res.status(500).json({ message: 'Server Error', error: error.message });
   }
@@ -23,9 +60,7 @@ const getMyServices = async (req, res) => {
 const createService = async (req, res) => {
   try {
     const { name, description, category, price, availability, location, imageUrl } = req.body;
-    
-    // Provide a dummy provider ID if req.user is missing
-    const providerId = req.user ? req.user._id : '6601a2b3c4d5e6f7a8b9c0d1';
+    const providerId = req.user._id;
 
     const service = await Service.create({
       provider: providerId,
@@ -50,20 +85,14 @@ const createService = async (req, res) => {
 const updateService = async (req, res) => {
   try {
     const service = await Service.findById(req.params.id);
-
     if (!service) {
       return res.status(404).json({ message: 'Service not found' });
     }
-
-    // Usually we check if service belongs to user:
-    // if (service.provider.toString() !== req.user._id) return 401...
-
     const updatedService = await Service.findByIdAndUpdate(
       req.params.id,
       req.body,
       { new: true, runValidators: true }
     );
-
     res.status(200).json(updatedService);
   } catch (error) {
     res.status(500).json({ message: 'Failed to update service', error: error.message });
@@ -76,13 +105,10 @@ const updateService = async (req, res) => {
 const deleteService = async (req, res) => {
   try {
     const service = await Service.findById(req.params.id);
-
     if (!service) {
       return res.status(404).json({ message: 'Service not found' });
     }
-
     await service.deleteOne();
-    
     res.status(200).json({ id: req.params.id, message: 'Service deleted' });
   } catch (error) {
     res.status(500).json({ message: 'Failed to delete service', error: error.message });
@@ -91,6 +117,8 @@ const deleteService = async (req, res) => {
 
 module.exports = {
   getMyServices,
+  getAllServices,
+  getServiceById,
   createService,
   updateService,
   deleteService
