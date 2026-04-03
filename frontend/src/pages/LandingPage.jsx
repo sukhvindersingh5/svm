@@ -30,12 +30,12 @@ const LandingPage = () => {
         </div>
       </main>
 
-      {/* Why Choose ServiceSphere? Section */}
+      {/* Why Choose SRM? Section */}
       <section className="py-20 bg-[#111118]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-extrabold text-white sm:text-5xl">
-              Why Choose <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">ServiceSphere?</span>
+              Why Choose <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">SRM?</span>
             </h2>
             <p className="mt-4 text-gray-400 text-lg">
               We make finding and booking local services simple, safe, and reliable.
@@ -166,7 +166,7 @@ const LandingPage = () => {
                   <Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} />
                 </div>
                 <p className="text-gray-400 italic mb-8">
-                  "Found an amazing plumber through ServiceSphere. The booking process was seamless and the service was top-notch!"
+                  "Found an amazing plumber through SRM. The booking process was seamless and the service was top-notch!"
                 </p>
               </div>
               <div>
@@ -180,7 +180,7 @@ const LandingPage = () => {
                   <Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} />
                 </div>
                 <p className="text-gray-400 italic mb-8">
-                  "As an electrician, ServiceSphere has helped me grow my business significantly. The platform is easy to use and brings quality customers."
+                  "As an electrician, SRM has helped me grow my business significantly. The platform is easy to use and brings quality customers."
                 </p>
               </div>
               <div>
@@ -194,7 +194,7 @@ const LandingPage = () => {
                   <Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} /><Star fill="currentColor" size={20} />
                 </div>
                 <p className="text-gray-400 italic mb-8">
-                  "ServiceSphere saved me so much time finding reliable tutoring services for my kids. Highly recommended!"
+                  "SRM saved me so much time finding reliable tutoring services for my kids. Highly recommended!"
                 </p>
               </div>
               <div>
@@ -205,6 +205,44 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+
+      {/* Ready to Get Started? */}
+      <section className="py-20 relative bg-[#0f0f15] overflow-hidden">
+        {/* Subtle grid pattern background */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+          <h2 className="text-4xl font-extrabold text-white sm:text-5xl">Ready to Get Started?</h2>
+          <p className="mt-4 text-gray-400 text-lg max-w-2xl mx-auto">
+            Join thousands of satisfied customers and grow your business with SRM.
+          </p>
+          <div className="mt-10 flex flex-col sm:flex-row justify-center gap-4">
+            <Link
+              to="/signup"
+              className="inline-flex items-center justify-center rounded-lg py-3 px-8 text-sm font-semibold text-white bg-[#7c3aed] hover:bg-[#6d28d9] transition-all shadow-lg shadow-purple-500/25"
+            >
+              Find Services Now
+            </Link>
+            <Link
+              to="/signup"
+              className="inline-flex items-center justify-center rounded-lg py-3 px-8 text-sm font-semibold text-white bg-[#1a1a24] border border-white/10 hover:bg-[#232330] transition-all"
+            >
+              Become a Provider
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-[#111118] border-t border-white/5 py-12 relative z-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
+            SRM
+          </div>
+          <div className="text-gray-500 text-sm">
+            &copy; {new Date().getFullYear()} SRM. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };

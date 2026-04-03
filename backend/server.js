@@ -22,6 +22,9 @@ app.get('/', (req, res) => {
 
 // App Routes (to be added)
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/services', require('./routes/serviceRoutes'));
+app.use('/api/schedule', require('./routes/scheduleRoutes'));
+app.use('/api/bookings', require('./routes/bookingRoutes'));
 
 const PORT = process.env.PORT || 5000;
 
