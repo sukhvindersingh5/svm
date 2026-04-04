@@ -30,7 +30,12 @@ const bookingSchema = new mongoose.Schema({
   },
   servicePrice: {
     type: Number,
-    default: 0
+    default: 0,
+    min: [0, 'Service price cannot be negative'],
+    validate: {
+      validator: Number.isInteger,
+      message: 'Service price must be a whole number'
+    }
   },
   rating: {
     type: Number,
@@ -41,6 +46,15 @@ const bookingSchema = new mongoose.Schema({
   review: {
     type: String,
     required: false
+  },
+  technicianLocation: {
+    latitude: Number,
+    longitude: Number,
+    updatedAt: Date,
+    isSharing: {
+      type: Boolean,
+      default: false
+    }
   }
 }, {
   timestamps: true

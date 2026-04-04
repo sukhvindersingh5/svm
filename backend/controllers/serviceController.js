@@ -1,6 +1,12 @@
 const Service = require('../models/Service');
 const Booking = require('../models/Booking');
 
+const normalizePrice = (value) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return null;
+  return Math.round(parsed);
+};
+
 // @desc    Get services for logged in provider
 // @route   GET /api/services/me
 // @access  Private
@@ -61,13 +67,18 @@ const createService = async (req, res) => {
   try {
     const { name, description, category, price, availability, location, imageUrl } = req.body;
     const providerId = req.user._id;
+    const normalizedPrice = normalizePrice(price);
+
+    if (normalizedPrice === null || normalizedPrice < 0) {
+      return res.status(400).json({ message: 'Price must be a valid whole number' });
+    }
 
     const service = await Service.create({
       provider: providerId,
       name,
       description,
       category,
-      price,
+      price: normalizedPrice,
       availability,
       location,
       imageUrl
@@ -88,9 +99,19 @@ const updateService = async (req, res) => {
     if (!service) {
       return res.status(404).json({ message: 'Service not found' });
     }
+
+    const updatePayload = { ...req.body };
+    if (updatePayload.price !== undefined) {
+      const normalizedPrice = normalizePrice(updatePayload.price);
+      if (normalizedPrice === null || normalizedPrice < 0) {
+        return res.status(400).json({ message: 'Price must be a valid whole number' });
+      }
+      updatePayload.price = normalizedPrice;
+    }
+
     const updatedService = await Service.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updatePayload,
       { new: true, runValidators: true }
     );
     res.status(200).json(updatedService);

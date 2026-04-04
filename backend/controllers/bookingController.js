@@ -59,12 +59,26 @@ const updateBookingStatus = async (req, res) => {
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) return res.status(404).json({ message: 'Booking not found' });
+    if (booking.provider.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to update this booking' });
+    }
 
     booking.status = status;
 
     if (status === 'Completed') {
       const service = await Service.findOne({ name: booking.serviceName });
       if (service) booking.servicePrice = service.price;
+      booking.technicianLocation = {
+        ...booking.technicianLocation,
+        isSharing: false
+      };
+    }
+
+    if (status === 'Cancelled') {
+      booking.technicianLocation = {
+        ...booking.technicianLocation,
+        isSharing: false
+      };
     }
 
     await booking.save();
@@ -111,10 +125,55 @@ const getCustomerBookings = async (req, res) => {
   }
 };
 
+// @desc    Update technician live location
+// @route   PUT /api/bookings/:id/location
+// @access  Private
+const updateTechnicianLocation = async (req, res) => {
+  try {
+    const { latitude, longitude, isSharing } = req.body;
+    const booking = await Booking.findById(req.params.id);
+
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+    if (booking.provider.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to update this booking' });
+    }
+    if (booking.status !== 'Confirmed') {
+      return res.status(400).json({ message: 'Live tracking is available only for confirmed bookings' });
+    }
+
+    if (isSharing === false) {
+      booking.technicianLocation = {
+        ...booking.technicianLocation,
+        isSharing: false,
+        updatedAt: new Date()
+      };
+      await booking.save();
+      return res.status(200).json(booking);
+    }
+
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+      return res.status(400).json({ message: 'Latitude and longitude must be numbers' });
+    }
+
+    booking.technicianLocation = {
+      latitude,
+      longitude,
+      updatedAt: new Date(),
+      isSharing: true
+    };
+
+    await booking.save();
+    res.status(200).json(booking);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to update technician location', error: error.message });
+  }
+};
+
 module.exports = {
   getMyBookings,
   createBooking,
   updateBookingStatus,
   submitReview,
-  getCustomerBookings
+  getCustomerBookings,
+  updateTechnicianLocation
 };

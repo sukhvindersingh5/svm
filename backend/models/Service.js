@@ -21,7 +21,12 @@ const serviceSchema = new mongoose.Schema({
   },
   price: {
     type: Number,
-    required: [true, 'Please add a price']
+    required: [true, 'Please add a price'],
+    min: [0, 'Price cannot be negative'],
+    validate: {
+      validator: Number.isInteger,
+      message: 'Price must be a whole number'
+    }
   },
   availability: {
     type: String,
@@ -34,7 +39,7 @@ const serviceSchema = new mongoose.Schema({
   },
   imageUrl: {
     type: String,
-    default: 'https://via.placeholder.com/300x150?text=Service+Image'
+    default: ''
   },
   status: {
     type: String,

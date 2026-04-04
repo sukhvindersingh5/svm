@@ -146,9 +146,9 @@ const LandingPage = () => {
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {[
-                { name: 'Sarah J.', role: 'Homeowner', text: '"Found an amazing plumber through SRM. The booking process was seamless and the service was top-notch!"' },
-                { name: 'Mike C.', role: 'Service Provider', text: '"As an electrician, SRM has helped me grow my business significantly. The platform is quality."' },
-                { name: 'Emily D.', role: 'Busy Parent', text: '"SRM saved me so much time finding reliable tutoring services for my kids. Highly recommended!"' }
+                { name: 'Manpreet singh.', role: 'Homeowner', text: '"Found an amazing plumber through SRM. The booking process was seamless and the service was top-notch!"' },
+                { name: 'Arshdeep singh.', role: 'Service Provider', text: '"As an electrician, SRM has helped me grow my business significantly. The platform is quality."' },
+                { name: 'Amritpal singh', role: 'Busy Parent', text: '"SRM saved me so much time finding reliable tutoring services for my kids. Highly recommended!"' }
               ].map((t, idx) => (
                 <div key={idx} className="bg-[#1a1a24] rounded-[2.5rem] p-12 border border-white/5 flex flex-col justify-between transition-all hover:-translate-y-2">
                   <div>

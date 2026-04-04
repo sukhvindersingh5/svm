@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { List, Edit, Trash2, X, Image as ImageIcon, Upload, Calendar, Clock, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+
+const MIN_LOCATION_UPDATE_MS = 4000;
 
 const TechnicianDashboard = () => {
   const { user, logout } = useAuth();
@@ -31,6 +33,16 @@ const TechnicianDashboard = () => {
 
   // Customer Bookings State
   const [bookings, setBookings] = useState([]);
+  const [locationSharingBookingId, setLocationSharingBookingId] = useState(null);
+  const [locationStatus, setLocationStatus] = useState('');
+  const lastLocationPushRef = useRef(0);
+
+  const sanitizePriceInput = (value) => {
+    if (value === '') return '';
+    const numericValue = Number(value);
+    if (Number.isNaN(numericValue)) return '';
+    return Math.max(0, numericValue);
+  };
 
   // Fetch data when tabs switch
   useEffect(() => {
@@ -88,6 +100,98 @@ const TechnicianDashboard = () => {
       console.error('Error fetching bookings:', error);
     }
   }
+
+  useEffect(() => {
+    if (!locationSharingBookingId || !token) return undefined;
+
+    if (!navigator.geolocation) {
+      setLocationStatus('Geolocation is not supported in this browser.');
+      setLocationSharingBookingId(null);
+      return undefined;
+    }
+
+    const pushLocation = async (position) => {
+      const now = Date.now();
+      if (now - lastLocationPushRef.current < MIN_LOCATION_UPDATE_MS) return;
+      lastLocationPushRef.current = now;
+
+      try {
+        const response = await fetch(`http://localhost:5000/api/bookings/${locationSharingBookingId}/location`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            isSharing: true
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          setLocationStatus(data.message || 'Failed to share live location.');
+          setLocationSharingBookingId(null);
+          return;
+        }
+
+        setBookings(prev => prev.map(b => b._id === data._id ? data : b));
+        setLocationStatus('Continuous live location sharing is active.');
+      } catch (error) {
+        console.error('Error sharing live location:', error);
+        setLocationStatus('Network error while sharing live location.');
+      }
+    };
+
+    const watchId = navigator.geolocation.watchPosition(
+      pushLocation,
+      (error) => {
+        setLocationStatus(error.message || 'Location permission is required to share tracking.');
+        setLocationSharingBookingId(null);
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 3000,
+        timeout: 10000
+      }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [locationSharingBookingId, token]);
+
+  const startLocationSharing = (bookingId) => {
+    lastLocationPushRef.current = 0;
+    setLocationStatus('Starting continuous location tracking...');
+    setLocationSharingBookingId(bookingId);
+  };
+
+  const stopLocationSharing = async (bookingId) => {
+    try {
+      const response = await fetch(`http://localhost:5000/api/bookings/${bookingId}/location`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ isSharing: false })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setBookings(prev => prev.map(b => b._id === data._id ? data : b));
+        setLocationStatus('Live location sharing stopped.');
+        setLocationSharingBookingId(current => current === bookingId ? null : current);
+      } else {
+        setLocationStatus(data.message || 'Failed to stop live location sharing.');
+      }
+    } catch (error) {
+      console.error('Error stopping live location:', error);
+      setLocationStatus('Network error while stopping live location sharing.');
+    }
+  };
 
   const handleBookingStatusUpdate = async (bookingId, newStatus) => {
     try {
@@ -171,10 +275,6 @@ const TechnicianDashboard = () => {
     e.preventDefault();
     try {
       const payload = { ...newService, price: Number(newService.price) };
-      // Fallback for mock image if they leave it empty
-      if (!payload.imageUrl) {
-        payload.imageUrl = 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&q=80&w=300&h=150';
-      }
 
       const response = await fetch('http://localhost:5000/api/services', {
         method: 'POST',
@@ -341,7 +441,13 @@ const TechnicianDashboard = () => {
                     <tr key={service._id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3">
-                          <img src={service.imageUrl} alt={service.name} className="w-10 h-10 rounded-md object-cover border border-white/5" />
+                          {service.imageUrl ? (
+                            <img src={service.imageUrl} alt={service.name} className="w-10 h-10 rounded-md object-cover border border-white/5" />
+                          ) : (
+                            <div className="w-10 h-10 rounded-md border border-dashed border-white/10 bg-[#111118] flex items-center justify-center text-[10px] text-gray-500">
+                              No Image
+                            </div>
+                          )}
                           <div>
                             <span className="font-semibold text-gray-200 block">{service.name}</span>
                             {service.description && (
@@ -438,14 +544,18 @@ const TechnicianDashboard = () => {
                   </div>
                   <div>
                     <label className="block mb-2 text-xs font-semibold text-gray-400">Price (₹)</label>
-                    <input 
-                      type="number" 
-                      placeholder="e.g., 500"
-                      value={newService.price}
-                      onChange={(e) => setNewService({...newService, price: e.target.value})}
-                      className="w-full bg-[#111118] border border-white/5 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500 transition-colors"
-                      required
-                    />
+                      <input 
+                        type="number" 
+                        placeholder="e.g., 500"
+                        value={newService.price}
+                        onChange={(e) => setNewService({...newService, price: sanitizePriceInput(e.target.value)})}
+                        min="0"
+                        step="1"
+                        inputMode="numeric"
+                        onWheel={(e) => e.currentTarget.blur()}
+                        className="w-full bg-[#111118] border border-white/5 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500 transition-colors"
+                        required
+                      />
                   </div>
                 </div>
 
@@ -592,6 +702,12 @@ const TechnicianDashboard = () => {
                 </div>
               )}
 
+              {locationStatus && (
+                <div className="flex items-center gap-3 bg-blue-500/10 border border-blue-500/20 rounded-lg px-4 py-3 mb-6">
+                  <p className="text-sm text-blue-200 font-medium">{locationStatus}</p>
+                </div>
+              )}
+
               {bookings.length === 0 ? (
                 <div className="text-center py-12">
                   <div className="text-gray-500 text-sm">No customer bookings yet.</div>
@@ -630,6 +746,34 @@ const TechnicianDashboard = () => {
                           <span className="text-gray-500">📍 Address: </span>
                           <span className="text-purple-300">{booking.customerAddress}</span>
                         </p>
+                      )}
+
+                      {booking.status === 'Confirmed' && (
+                        <div className="mb-4 rounded-lg border border-white/5 bg-[#1a1a24] p-4">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Live Tracking</p>
+                          <p className="mt-2 text-xs text-gray-400">
+                            Share your current location so the customer can track your arrival on the map.
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-3">
+                            <button
+                              onClick={() => startLocationSharing(booking._id)}
+                              className="px-4 py-2 bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-xs font-semibold rounded-lg transition-colors shadow-sm shadow-purple-500/20"
+                            >
+                              {locationSharingBookingId === booking._id || booking.technicianLocation?.isSharing ? 'Refresh Live Location' : 'Start Live Tracking'}
+                            </button>
+                            <button
+                              onClick={() => stopLocationSharing(booking._id)}
+                              className="px-4 py-2 bg-[#111118] hover:bg-white/10 border border-white/10 text-gray-200 text-xs font-semibold rounded-lg transition-colors"
+                            >
+                              Stop Tracking
+                            </button>
+                          </div>
+                          {booking.technicianLocation?.updatedAt && (
+                            <p className="mt-3 text-[11px] text-gray-500">
+                              Last shared: {new Date(booking.technicianLocation.updatedAt).toLocaleString('en-IN')}
+                            </p>
+                          )}
+                        </div>
                       )}
 
                       {/* Star Rating + Review */}
@@ -737,7 +881,11 @@ const TechnicianDashboard = () => {
                     <input 
                       type="number" 
                       value={currentEditService.price || ''}
-                      onChange={(e) => setCurrentEditService({...currentEditService, price: Number(e.target.value)})}
+                      onChange={(e) => setCurrentEditService({...currentEditService, price: sanitizePriceInput(e.target.value)})}
+                      min="0"
+                      step="1"
+                      inputMode="numeric"
+                      onWheel={(e) => e.currentTarget.blur()}
                       className="w-full bg-[#111118] border border-white/5 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500 transition-colors"
                       required
                     />

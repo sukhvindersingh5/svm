@@ -1,6 +1,13 @@
 const express = require('express');
 const router = express.Router();
-const { getMyBookings, createBooking, updateBookingStatus, submitReview, getCustomerBookings } = require('../controllers/bookingController');
+const {
+  getMyBookings,
+  createBooking,
+  updateBookingStatus,
+  submitReview,
+  getCustomerBookings,
+  updateTechnicianLocation
+} = require('../controllers/bookingController');
 const { protect } = require('../middleware/authMiddleware');
 
 // Provider sees only their own bookings (protected)
@@ -14,6 +21,9 @@ router.route('/').post(createBooking);
 
 // Provider updates booking status (protected)
 router.route('/:id/status').put(protect, updateBookingStatus);
+
+// Provider updates live location (protected)
+router.route('/:id/location').put(protect, updateTechnicianLocation);
 
 // Customer submits a review after completion (public)
 router.route('/:id/review').put(submitReview);

@@ -10,6 +10,7 @@ const SORT_OPTIONS = [
   { label: 'Price: Low to High', value: 'price_asc' },
   { label: 'Price: High to Low', value: 'price_desc' }
 ];
+const TRACKING_REFRESH_MS = 5000;
 
 const StarRow = ({ rating, count }) => {
   if (!rating) return <span className="text-xs text-gray-500">No reviews yet</span>;
@@ -24,6 +25,29 @@ const StarRow = ({ rating, count }) => {
     </div>
   );
 };
+
+const buildMapEmbedUrl = (latitude, longitude) => {
+  const latOffset = 0.02;
+  const lngOffset = 0.02;
+  const bbox = [
+    longitude - lngOffset,
+    latitude - latOffset,
+    longitude + lngOffset,
+    latitude + latOffset
+  ].join('%2C');
+
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude}%2C${longitude}`;
+};
+
+const ServiceImage = ({ src, alt, className, emptyLabel = 'No image' }) => (
+  src ? (
+    <img src={src} alt={alt} className={className} />
+  ) : (
+    <div className={`${className} bg-[#111118] border border-dashed border-white/10 flex items-center justify-center text-xs font-medium text-gray-500`}>
+      {emptyLabel}
+    </div>
+  )
+);
 
 const UserDashboard = () => {
   const navigate = useNavigate();
@@ -55,8 +79,26 @@ const UserDashboard = () => {
   useEffect(() => {
     fetchServices();
     const savedName = localStorage.getItem('srm_customer_name');
-    if (savedName) fetchMyBookings(savedName);
+    if (savedName) {
+      fetchMyBookings(savedName);
+    } else if (user?.name) {
+      fetchMyBookings(user.name);
+    }
   }, []);
+
+  useEffect(() => {
+    const savedName = localStorage.getItem('srm_customer_name');
+    const customerLookupName = savedName || user?.name;
+    if (!customerLookupName) return undefined;
+
+    fetchMyBookings(customerLookupName);
+
+    const intervalId = window.setInterval(() => {
+      fetchMyBookings(customerLookupName);
+    }, TRACKING_REFRESH_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [user?.name]);
 
   async function fetchServices() {
     setIsLoading(true);
@@ -283,10 +325,11 @@ const UserDashboard = () => {
               >
                 {/* Image */}
                 <div className="relative h-44 overflow-hidden">
-                  <img
-                    src={service.imageUrl || 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&q=80&w=400&h=200'}
+                  <ServiceImage
+                    src={service.imageUrl}
                     alt={service.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    emptyLabel="No image"
                   />
                   {/* Availability badge */}
                   <span className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold ${
@@ -391,10 +434,60 @@ const UserDashboard = () => {
 
                     {/* Status banners */}
                     {booking.status === 'Confirmed' && (
-                      <div className="mt-3 flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 rounded-lg px-4 py-2">
-                        <CheckCircle size={14} className="text-blue-400 shrink-0" />
-                        <p className="text-xs text-blue-300 font-medium">Your booking has been confirmed by the service provider!</p>
-                      </div>
+                      <>
+                        <div className="mt-3 flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 rounded-lg px-4 py-2">
+                          <CheckCircle size={14} className="text-blue-400 shrink-0" />
+                          <p className="text-xs text-blue-300 font-medium">Your booking has been confirmed by the service provider!</p>
+                        </div>
+
+                        <div className="mt-4 rounded-xl border border-white/5 bg-[#111118] p-4">
+                          <div className="flex items-center justify-between gap-4 mb-3">
+                            <div>
+                              <p className="text-sm font-semibold text-white">Track Technician</p>
+                              <p className="text-xs text-gray-400">
+                                {booking.technicianLocation?.isSharing && booking.technicianLocation?.latitude && booking.technicianLocation?.longitude
+                                  ? 'Live location is available below.'
+                                  : 'Waiting for the technician to start live tracking.'}
+                              </p>
+                            </div>
+                            {booking.technicianLocation?.updatedAt && (
+                              <span className="text-[11px] text-gray-500">
+                                Updated {new Date(booking.technicianLocation.updatedAt).toLocaleTimeString('en-IN')}
+                              </span>
+                            )}
+                          </div>
+
+                          {booking.technicianLocation?.isSharing && booking.technicianLocation?.latitude && booking.technicianLocation?.longitude ? (
+                            <>
+                              <div className="overflow-hidden rounded-xl border border-white/5">
+                                <iframe
+                                  title={`Technician location for ${booking.serviceName}`}
+                                  src={buildMapEmbedUrl(booking.technicianLocation.latitude, booking.technicianLocation.longitude)}
+                                  className="h-64 w-full border-0"
+                                  loading="lazy"
+                                />
+                              </div>
+                              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-gray-400">
+                                <span>
+                                  Technician: {booking.technicianLocation.latitude.toFixed(5)}, {booking.technicianLocation.longitude.toFixed(5)}
+                                </span>
+                                <a
+                                  href={`https://www.google.com/maps?q=${booking.technicianLocation.latitude},${booking.technicianLocation.longitude}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-purple-400 hover:text-purple-300 font-medium"
+                                >
+                                  Open in Maps
+                                </a>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="rounded-lg border border-dashed border-white/10 px-4 py-6 text-center text-xs text-gray-500">
+                              The technician has not shared their live location yet.
+                            </div>
+                          )}
+                        </div>
+                      </>
                     )}
                     {booking.status === 'Cancelled' && (
                       <div className="mt-3 flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2">
@@ -481,10 +574,11 @@ const UserDashboard = () => {
 
                   {/* Service mini preview */}
                   <div className="flex items-center gap-3 bg-[#111118] rounded-xl p-3 mb-5 border border-white/5">
-                    <img
-                      src={bookingModal.imageUrl || 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&q=80&w=100&h=70'}
+                    <ServiceImage
+                      src={bookingModal.imageUrl}
                       alt={bookingModal.name}
                       className="w-16 h-12 rounded-lg object-cover"
+                      emptyLabel="No image"
                     />
                     <div>
                       <p className="text-sm font-semibold text-white">{bookingModal.name}</p>
