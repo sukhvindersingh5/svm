@@ -10,9 +10,6 @@ const seedAdmin = async () => {
   try {
     await connectDB();
 
-    const email = 'admin@srm.com';
-    const password = 'admin123';
-
     // Check if admin already exists
     const adminExists = await User.findOne({ email });
 
