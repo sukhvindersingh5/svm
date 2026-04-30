@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import API_BASE_URL from '../api';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -28,13 +29,13 @@ const AdminDashboard = () => {
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const statsRes = await fetch('http://localhost:5000/api/admin/stats', {
+      const statsRes = await fetch(`${API_BASE_URL}/api/admin/stats`, {
         headers: { 'Authorization': `Bearer ${user.token}` }
       });
       const statsData = await statsRes.json();
       setStats(statsData);
 
-      const servicesRes = await fetch('http://localhost:5000/api/admin/services', {
+      const servicesRes = await fetch(`${API_BASE_URL}/api/admin/services`, {
         headers: { 'Authorization': `Bearer ${user.token}` }
       });
       const servicesData = await servicesRes.json();
@@ -47,7 +48,7 @@ const AdminDashboard = () => {
 
   const handleUpdateStatus = async (id, status) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/services/${id}/status`, {
+      const res = await fetch(`${API_BASE_URL}/api/admin/services/${id}/status`, {
         method: 'PATCH',
         headers: { 
           'Content-Type': 'application/json',

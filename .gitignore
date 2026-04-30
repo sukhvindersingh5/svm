@@ -1,0 +1,16 @@
+# Global ignores
+node_modules/
+.env
+.env.example
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+node_modules/
+backend/node_modules/
+.env

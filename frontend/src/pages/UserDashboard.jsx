@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, MapPin, SlidersHorizontal, Star, Tag, X, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import API_BASE_URL from '../api';
 
 const CATEGORIES = ['All Categories', 'Plumbing', 'Electrical', 'House Cleaning', 'Tutoring', 'Appliance Repair', 'Gardening'];
 const SORT_OPTIONS = [
@@ -103,7 +104,7 @@ const UserDashboard = () => {
   async function fetchServices() {
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/services');
+      const res = await fetch(`${API_BASE_URL}/api/services`);
       const data = await res.json();
       if (res.ok) setServices(data);
     } catch (err) {
@@ -114,7 +115,7 @@ const UserDashboard = () => {
 
   async function fetchMyBookings(name) {
     try {
-      const res = await fetch(`http://localhost:5000/api/bookings/customer?name=${encodeURIComponent(name)}`);
+      const res = await fetch(`${API_BASE_URL}/api/bookings/customer?name=${encodeURIComponent(name)}`);
       const data = await res.json();
       if (res.ok) setMyBookings(data);
     } catch (err) {
@@ -154,7 +155,7 @@ const UserDashboard = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const res = await fetch('http://localhost:5000/api/bookings', {
+      const res = await fetch(`${API_BASE_URL}/api/bookings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -184,7 +185,7 @@ const UserDashboard = () => {
     if (!reviewRating) { alert('Please select a star rating.'); return; }
     setIsSubmittingReview(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/bookings/${reviewModal._id}/review`, {
+      const res = await fetch(`${API_BASE_URL}/api/bookings/${reviewModal._id}/review`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rating: reviewRating, review: `"${reviewText}"` })

@@ -10,6 +10,14 @@ const seedAdmin = async () => {
   try {
     await connectDB();
 
+    const email = process.env.ADMIN_EMAIL;
+    const password = process.env.ADMIN_PASSWORD;
+
+    if (!email || !password) {
+      console.error('❌ ADMIN_EMAIL and ADMIN_PASSWORD must be set in .env');
+      process.exit(1);
+    }
+
     // Check if admin already exists
     const adminExists = await User.findOne({ email });
 

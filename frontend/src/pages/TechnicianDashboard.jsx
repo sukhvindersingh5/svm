@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { List, Edit, Trash2, X, Image as ImageIcon, Upload, Calendar, Clock, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import API_BASE_URL from '../api';
 
 const MIN_LOCATION_UPDATE_MS = 4000;
 
@@ -57,7 +58,7 @@ const TechnicianDashboard = () => {
 
   async function fetchServices() {
     try {
-      const response = await fetch('http://localhost:5000/api/services/me', {
+      const response = await fetch(`${API_BASE_URL}/api/services/me`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -73,7 +74,7 @@ const TechnicianDashboard = () => {
 
   async function fetchSchedule() {
     try {
-      const response = await fetch('http://localhost:5000/api/schedule/me', {
+      const response = await fetch(`${API_BASE_URL}/api/schedule/me`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -87,7 +88,7 @@ const TechnicianDashboard = () => {
 
   async function fetchBookings() {
     try {
-      const response = await fetch('http://localhost:5000/api/bookings/me', {
+      const response = await fetch(`${API_BASE_URL}/api/bookings/me`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -116,7 +117,7 @@ const TechnicianDashboard = () => {
       lastLocationPushRef.current = now;
 
       try {
-        const response = await fetch(`http://localhost:5000/api/bookings/${locationSharingBookingId}/location`, {
+        const response = await fetch(`${API_BASE_URL}/api/bookings/${locationSharingBookingId}/location`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -169,7 +170,7 @@ const TechnicianDashboard = () => {
 
   const stopLocationSharing = async (bookingId) => {
     try {
-      const response = await fetch(`http://localhost:5000/api/bookings/${bookingId}/location`, {
+      const response = await fetch(`${API_BASE_URL}/api/bookings/${bookingId}/location`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -195,7 +196,7 @@ const TechnicianDashboard = () => {
 
   const handleBookingStatusUpdate = async (bookingId, newStatus) => {
     try {
-      const response = await fetch(`http://localhost:5000/api/bookings/${bookingId}/status`, {
+      const response = await fetch(`${API_BASE_URL}/api/bookings/${bookingId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ status: newStatus })
@@ -220,7 +221,7 @@ const TechnicianDashboard = () => {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetch(`http://localhost:5000/api/services/${currentEditService._id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/services/${currentEditService._id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -243,7 +244,7 @@ const TechnicianDashboard = () => {
   const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this service?")) {
       try {
-        const response = await fetch(`http://localhost:5000/api/services/${id}`, {
+        const response = await fetch(`${API_BASE_URL}/api/services/${id}`, {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -276,7 +277,7 @@ const TechnicianDashboard = () => {
     try {
       const payload = { ...newService, price: Number(newService.price) };
 
-      const response = await fetch('http://localhost:5000/api/services', {
+      const response = await fetch(`${API_BASE_URL}/api/services`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(payload)
@@ -309,7 +310,7 @@ const TechnicianDashboard = () => {
 
   const handleSaveSchedule = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/schedule/me', {
+      const response = await fetch(`${API_BASE_URL}/api/schedule/me`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ days: schedule })
